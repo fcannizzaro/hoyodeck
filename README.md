@@ -16,7 +16,7 @@ A Stream Deck plugin for HoYoverse games. Track your Genshin Impact, Honkai: Sta
 
 ### Honkai: Star Rail
 
-- **Wish Tracker** — Manual pity counter with optional automatic HoYoLAB sync for HSR Character and Light Cone Warps on Stream Deck+. Select Automatic in the HSR slot settings. Counts refresh every 5 minutes while displayed; press the dial or long-touch to refresh. Manual counts are preserved. Expired account cookies require signing in again.
+- **Wish Tracker** — Manual pity counter with optional automatic HoYoLAB sync for HSR Character and Light Cone Warps on Stream Deck+. Select Automatic in the HSR slot settings. Counts refresh every 5 minutes while displayed; press the dial or long-touch to refresh. Manual counts are preserved. When the dial shows "Sign in again", press it to open login and reconnect the selected account.
 - **Trailblaze Power** — Real-time Trailblaze Power count with fill-level visual overlay
 - **Endgame** — Memory of Chaos, Pure Fiction, Apocalyptic Shadow, or Anomaly Arbitration progress
 - **Banner** — Active warp banner countdown with character/light cone art (encoder support)

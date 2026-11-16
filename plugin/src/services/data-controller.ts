@@ -412,6 +412,7 @@ class DataControllerImpl {
     this.previousAccounts = structuredClone(newAccounts);
 
     let structureChanged = false;
+    const refreshedAccounts = new Set<AccountId>();
 
     // Check for deleted accounts
     for (const accountId of Object.keys(oldAccounts)) {
@@ -441,6 +442,7 @@ class DataControllerImpl {
           `[DataController] Auth changed for account ${accountId}, invalidating`,
         );
         this.invalidateAccount(accountId as AccountId);
+        refreshedAccounts.add(accountId);
       }
 
       if ((oldAccount.region ?? "global") !== (newAccount.region ?? "global")) {
@@ -490,6 +492,14 @@ class DataControllerImpl {
     if (needsRenotify) {
       debug.log("[DataController] globalSettingsChanged | renotifying all (prefs changed)");
       this.renotifyAll();
+    }
+
+    // Retry visible actions after replacing credentials, once all old clients are invalidated.
+    const activeGames = this.subscriptionIndex.getActiveAccountGames();
+    for (const accountId of refreshedAccounts) {
+      for (const game of activeGames.get(accountId) ?? []) {
+        void this.requestUpdate(accountId, game);
+      }
     }
   }
 

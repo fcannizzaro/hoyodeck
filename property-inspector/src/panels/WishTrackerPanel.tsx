@@ -246,7 +246,8 @@ export function WishTrackerPanel() {
       {automatic && (
         <p className="text-[11px] text-sd-secondary">
           The dial shows the automatic count for the selected account. Refreshes every 5 minutes. If
-          sync fails, sign in to HoYoLAB again. Your manual count is preserved.
+          the dial says "Sign in again", press it to open HoYoLAB login. Your manual count is
+          preserved.
         </p>
       )}
 

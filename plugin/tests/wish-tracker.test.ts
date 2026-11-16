@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   saveGlobals: vi.fn(),
   refresh: vi.fn(),
   automatic: vi.fn(),
+  loginRequired: false,
   rotate: (_event: { ticks: number }) => {},
   press: () => {},
   touch: (_event: { hold: boolean }) => {},
@@ -40,7 +41,7 @@ vi.mock("@fcannizzaro/streamdeck-react", () => ({
 vi.mock("../src/hooks/use-automatic-wish-pity", () => ({
   useAutomaticWishPity: (...args: unknown[]) => {
     mocks.automatic(...args);
-    return { entry: mocks.entry, refresh: mocks.refresh };
+    return { entry: mocks.entry, refresh: mocks.refresh, loginRequired: mocks.loginRequired };
   },
 }));
 vi.mock("../src/hooks/use-local-image-data-uri", () => ({ useLocalImageDataUri: () => "" }));
@@ -60,6 +61,7 @@ function render() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.loginRequired = false;
   mocks.settings = { slots: [{ game: "hsr", accountId: "a", counterMode: "automatic" }] };
   mocks.globals = {
     accounts: {
@@ -143,4 +145,14 @@ test("defaults existing slots to manual mode", () => {
   delete mocks.settings.slots![0]!.counterMode;
   expect(render()).toContain("12/90");
   expect(mocks.automatic).toHaveBeenLastCalledWith(mocks.globals.accounts!.a, false, "character");
+});
+
+test("shows the sign-in prompt and activates recovery on dial press", () => {
+  mocks.loginRequired = true;
+  mocks.entry = { status: "error", error: new Error("Synthetic auth failure"), fetchedAt: 1 };
+  expect(render()).toContain("Sign in again");
+  expect(render()).not.toContain("/90");
+  mocks.press();
+  expect(mocks.refresh).toHaveBeenCalledOnce();
+  expect(mocks.saveGlobals).not.toHaveBeenCalled();
 });

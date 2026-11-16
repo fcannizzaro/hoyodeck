@@ -1,6 +1,9 @@
+import streamDeck from "@elgato/streamdeck";
 import { useEffect, useState } from "react";
 import { useAction } from "@fcannizzaro/streamdeck-react";
 import type { HoyoAccount } from "@hoyodeck/shared/types";
+import { isAuthError } from "@/api/types/common";
+import { requestAccountLogin } from "@/services/hoyolab-login";
 import { dataController } from "@/services/data-controller";
 import type { DataEntry } from "@/services/data-controller.types";
 
@@ -39,10 +42,24 @@ export function useAutomaticWishPity(
     return () => dataController.unregister(actionId);
   }, [id, accountId, uid, enabled, dataType, subscriptionKey]);
 
+  const entry = enabled && result?.key === subscriptionKey ? result.entry : undefined;
+  const loginRequired =
+    enabled &&
+    !!account &&
+    (account.authStatus === "invalid" || (entry?.status === "error" && isAuthError(entry.error)));
+
   return {
-    entry: enabled && result?.key === subscriptionKey ? result.entry : undefined,
+    entry,
+    loginRequired,
     refresh: () => {
-      if (enabled && accountId && uid) void dataController.requestUpdate(accountId, "hsr");
+      if (!enabled || !accountId || !uid) return;
+      if (loginRequired) {
+        void requestAccountLogin(accountId, "hsr").catch(() => {
+          streamDeck.logger.warn("[WishTracker] Failed to request account login");
+        });
+      } else {
+        void dataController.requestUpdate(accountId, "hsr");
+      }
     },
   };
 }

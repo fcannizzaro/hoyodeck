@@ -160,20 +160,22 @@ function WishTrackerDial() {
     : "character";
   const automatic = activeGame === "hsr" && slots[activeSlot]?.counterMode === "automatic";
   const account = accounts[slots[activeSlot]?.accountId ?? ""];
-  const { entry, refresh } = useAutomaticWishPity(account, automatic, bannerType);
+  const { entry, refresh, loginRequired } = useAutomaticWishPity(account, automatic, bannerType);
 
   const { pity: manualPity, hardPity, update: updatePity } = useWishPity(activeGame, bannerType);
   const pity = automatic ? (entry?.status === "ok" ? entry.data : 0) : manualPity;
   const automaticStatus = !account?.uids.hsr
     ? "Select Account"
-    : entry?.status === "error"
-      ? "Sync failed"
-      : "Syncing...";
+    : loginRequired
+      ? "Sign in again"
+      : entry?.status === "error"
+        ? "Sync failed"
+        : "Syncing...";
   useDialHint({
     rotate: automatic ? "" : "+1 pity",
-    press: automatic ? "Refresh pity" : "+10 pity",
+    press: automatic ? (loginRequired ? "Sign in" : "Refresh pity") : "+10 pity",
     touch: "Change game",
-    longTouch: automatic ? "Refresh pity" : "Reset pity",
+    longTouch: automatic ? (loginRequired ? "Sign in" : "Refresh pity") : "Reset pity",
   });
   const { value: animatedPity } = useSpring(pity, SpringPresets.snap);
   const wishIcon = useLocalImageDataUri(WISH_ICON_PATHS[activeGame]);
@@ -240,7 +242,7 @@ function WishTrackerDial() {
       {/* ── Main area: pity counter + wish icon ── */}
       <div className="flex-1 flex items-center justify-center">
         {/* Pity counter */}
-        {automatic && entry?.status !== "ok" ? (
+        {automatic && (entry?.status !== "ok" || loginRequired) ? (
           <span className="text-[14px] font-semibold text-white/60 font-body mr-2">
             {automaticStatus}
           </span>

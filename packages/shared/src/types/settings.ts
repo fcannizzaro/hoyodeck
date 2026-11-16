@@ -29,12 +29,16 @@ export interface BannerBadgeOptions {
 // ─── Pending Login (webview login flow) ───────────────────────────
 
 /** Transient state for the native webview login flow. PI writes 'requested'; plugin drives the rest. */
-export type PendingLogin =
+export type PendingLogin = (
   | { status: "requested"; game: GameId; region?: HoyoRegion; requestId?: string }
   | { status: "polling"; game: GameId; region?: HoyoRegion; requestId?: string }
   | { status: "success"; auth: HoyoAuth; game: GameId; region?: HoyoRegion; requestId?: string }
   | { status: "cancelled"; game?: GameId; region?: HoyoRegion; requestId?: string }
-  | { status: "error"; message: string; game?: GameId; region?: HoyoRegion; requestId?: string };
+  | { status: "error"; message: string; game?: GameId; region?: HoyoRegion; requestId?: string }
+) & {
+  /** Existing account to reauthenticate without requiring an open property inspector. */
+  accountId?: AccountId;
+};
 
 // ─── Global Settings ──────────────────────────────────────────────
 

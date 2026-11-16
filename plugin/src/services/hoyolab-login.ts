@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import streamDeck from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 import { getGameConfig } from "@hoyodeck/shared/games";
@@ -18,6 +19,30 @@ let cancelLogin: (() => void) | undefined;
 let activeRequestId: string | undefined;
 
 // ─── Public API ───────────────────────────────────────────────────
+
+/** Request login for an existing account, preserving any login already in progress. */
+export async function requestAccountLogin(accountId: string, game: GameId): Promise<void> {
+  await readAndUpdate((current) => {
+    const account = current.accounts?.[accountId];
+    if (
+      !account ||
+      current.pendingLogin?.status === "requested" ||
+      current.pendingLogin?.status === "polling"
+    )
+      return {};
+    return {
+      pendingLogin: {
+        status: "requested",
+        accountId,
+        game,
+        region: account.region ?? "global",
+        requestId: randomUUID(),
+      },
+    };
+  });
+  const current = dataController.getCachedGlobalSettings();
+  if (current?.pendingLogin?.accountId === accountId) handleLoginRequest(current);
+}
 
 /**
  * Register the global settings listener that drives the webview login flow.
@@ -44,17 +69,21 @@ export function registerLoginHandler(): void {
       }
     }
 
-    if (loginInProgress) {
-      if (!settings.pendingLogin || settings.pendingLogin.requestId !== activeRequestId)
-        cancelLogin?.();
-      return;
-    }
-    if (settings.pendingLogin?.status !== "requested") return;
-    activeRequestId = settings.pendingLogin.requestId;
-    loginInProgress = true;
-    void startLoginFlow(settings).catch((error) => {
-      streamDeck.logger.error("[HoyolabLogin] Failed to save login state:", error);
-    });
+    handleLoginRequest(settings);
+  });
+}
+
+function handleLoginRequest(settings: GlobalSettings): void {
+  if (loginInProgress) {
+    if (!settings.pendingLogin || settings.pendingLogin.requestId !== activeRequestId)
+      cancelLogin?.();
+    return;
+  }
+  if (settings.pendingLogin?.status !== "requested") return;
+  activeRequestId = settings.pendingLogin.requestId;
+  loginInProgress = true;
+  void startLoginFlow(settings).catch((error) => {
+    streamDeck.logger.error("[HoyolabLogin] Failed to save login state:", error);
   });
 }
 
@@ -63,6 +92,7 @@ export function registerLoginHandler(): void {
 async function startLoginFlow(settings: GlobalSettings): Promise<void> {
   let detectedAuth: HoyoAuth | null = null;
   const requestId = settings.pendingLogin?.requestId;
+  const accountId = settings.pendingLogin?.accountId;
   const loginGame = settings.pendingLogin?.game ?? DEFAULT_LOGIN_GAME;
   const loginRegion: HoyoRegion = settings.pendingLogin?.region ?? "global";
   const gameConfig = getGameConfig(loginGame);
@@ -81,7 +111,13 @@ async function startLoginFlow(settings: GlobalSettings): Promise<void> {
 
     // Update status to 'polling'
     await readAndUpdate(() => ({
-      pendingLogin: { status: "polling", game: loginGame, region: loginRegion, requestId },
+      pendingLogin: {
+        status: "polling",
+        game: loginGame,
+        region: loginRegion,
+        requestId,
+        accountId,
+      },
     }));
 
     const win = new NativeWindow({
@@ -127,7 +163,9 @@ async function startLoginFlow(settings: GlobalSettings): Promise<void> {
 
     // All cleanup and global settings writes happen here
     win.onClose(() => {
+      cancelLogin = undefined;
       clearInterval(pollTimer);
+      let reauthenticated = false;
       void readAndUpdate((current) => {
         if (
           current.pendingLogin?.requestId !== requestId ||
@@ -135,6 +173,33 @@ async function startLoginFlow(settings: GlobalSettings): Promise<void> {
           (current.pendingLogin.region ?? "global") !== loginRegion
         )
           return {};
+        if (detectedAuth && accountId) {
+          const account = current.accounts?.[accountId];
+          if (!account || (account.region ?? "global") !== loginRegion) {
+            return { pendingLogin: undefined };
+          }
+          if (detectedAuth.account_id_v2 !== account.auth.account_id_v2) {
+            return {
+              pendingLogin: {
+                status: "error",
+                message: "Sign in with the account configured for this action.",
+                game: loginGame,
+                region: loginRegion,
+                requestId,
+                accountId,
+              },
+            };
+          }
+          reauthenticated = true;
+          return {
+            accounts: {
+              ...current.accounts,
+              [accountId]: { ...account, auth: detectedAuth, authStatus: "unknown" },
+            },
+            pendingValidation: accountId,
+            pendingLogin: undefined,
+          };
+        }
         if (detectedAuth) {
           return {
             pendingLogin: {
@@ -148,11 +213,22 @@ async function startLoginFlow(settings: GlobalSettings): Promise<void> {
         }
         if (current.pendingLogin?.status === "polling") {
           return {
-            pendingLogin: { status: "cancelled", game: loginGame, region: loginRegion, requestId },
+            pendingLogin: {
+              status: "cancelled",
+              game: loginGame,
+              region: loginRegion,
+              requestId,
+              accountId,
+            },
           };
         }
         return {};
       })
+        .then(async () => {
+          if (!reauthenticated || !accountId) return;
+          dataController.invalidateAccount(accountId);
+          await dataController.requestUpdate(accountId, loginGame);
+        })
         .catch((error) =>
           streamDeck.logger.error("[HoyolabLogin] Failed to save login state:", error),
         )
@@ -187,6 +263,7 @@ async function startLoginFlow(settings: GlobalSettings): Promise<void> {
               pendingLogin: {
                 status: "error",
                 message,
+                accountId,
                 game: loginGame,
                 region: loginRegion,
                 requestId,

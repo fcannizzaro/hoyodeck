@@ -417,7 +417,7 @@ export class HoyolabClient {
     })
       .then(() => {
         if (!this.warpCookies.get("e_hkrpg_token")) {
-          throw new Error("HoYoLAB warp login failed. Sign in again.");
+          throw new HoyolabApiError(-100, "HoYoLAB warp login failed. Sign in again.");
         }
       })
       .finally(() => {
