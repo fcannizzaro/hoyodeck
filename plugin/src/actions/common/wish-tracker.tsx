@@ -1,7 +1,9 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import {
   defineAction,
   useSettings,
+  useKeyDown,
+  useKeyUp,
   useGlobalSettings,
   useDialRotate,
   useTouchTap,
@@ -145,7 +147,9 @@ function EmptyDial() {
  *  - Dial rotate: +1 manual pity per tick
  *  - Dial press: +10 manual pity or refresh automatic HSR pity
  */
-function WishTrackerDial() {
+function WishTracker({ variant }: { variant: "key" | "dial" }) {
+  const keyDownAt = useRef(0);
+  const isKey = variant === "key";
   const [settings, setSettings] = useSettings<WishTrackerSettings & JsonObject>();
   const [globalSettings] = useGlobalSettings<GlobalSettings & JsonObject>();
 
@@ -218,8 +222,55 @@ function WishTrackerDial() {
     setSettings({ activeSlot: nextSlot });
   });
 
+  useKeyDown(() => {
+    keyDownAt.current = Date.now();
+  });
+  useKeyUp(() => {
+    if (slots.length === 0) return;
+    if (Date.now() - keyDownAt.current >= 500) {
+      setSettings({ activeSlot: (activeSlot + 1) % slots.length });
+      return;
+    }
+    if (automatic) {
+      refresh();
+      return;
+    }
+    updatePity({ pity: clamp(pity + 1, 0, hardPity) });
+  });
+
   if (slots.length === 0) {
-    return <EmptyDial />;
+    return isKey ? (
+      <div className="flex items-center justify-center w-full h-full bg-surface">
+        <span className="text-sm font-semibold text-white/40 font-body">Configure Slots</span>
+      </div>
+    ) : (
+      <EmptyDial />
+    );
+  }
+
+  if (isKey) {
+    return (
+      <div className="flex flex-col items-center justify-center w-full h-full bg-surface gap-1">
+        <img src={wishIcon} width={40} height={40} />
+        {automatic && (entry?.status !== "ok" || loginRequired) ? (
+          <span className="text-sm font-semibold text-white/60 font-body">{automaticStatus}</span>
+        ) : (
+          <div className="flex items-baseline">
+            <span
+              className={cn("text-[36px] font-extrabold font-body leading-none", pityColorClass)}
+            >
+              {displayPity}
+            </span>
+            <span className="text-sm font-semibold text-white/35 font-body">/{hardPity}</span>
+          </div>
+        )}
+        <span className="text-2xs font-semibold text-white/50 font-body">
+          {BANNER_LABELS[bannerType]}
+          {automatic ? " · Auto" : ""}
+        </span>
+        {account?.name && <span className="text-2xs text-white/50 font-body">{account.name}</span>}
+      </div>
+    );
   }
 
   return (
@@ -274,10 +325,19 @@ function WishTrackerDial() {
   );
 }
 
+function WishTrackerKey() {
+  return <WishTracker variant="key" />;
+}
+
+function WishTrackerDial() {
+  return <WishTracker variant="dial" />;
+}
+
 // ─── Action Definition ────────────────────────────────────────────
 
 export const wishTrackerAction = defineAction<WishTrackerSettings & JsonObject>({
   uuid: "com.fcannizzaro.hoyodeck.wish-tracker",
+  key: WishTrackerKey,
   dial: WishTrackerDial,
   info: {
     name: "Wish Tracker",

@@ -14,11 +14,14 @@ const mocks = vi.hoisted(() => ({
   loginRequired: false,
   rotate: (_event: { ticks: number }) => {},
   press: () => {},
+  keyDown: () => {},
+  keyUp: () => {},
   touch: (_event: { hold: boolean }) => {},
 }));
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
   useCallback: (callback: unknown) => callback,
+  useRef: (value: unknown) => ({ current: value }),
 }));
 vi.mock("@fcannizzaro/streamdeck-react", () => ({
   defineAction: (action: unknown) => action,
@@ -32,6 +35,12 @@ vi.mock("@fcannizzaro/streamdeck-react", () => ({
   },
   useTouchTap: (callback: typeof mocks.touch) => {
     mocks.touch = callback;
+  },
+  useKeyDown: (callback: typeof mocks.keyDown) => {
+    mocks.keyDown = callback;
+  },
+  useKeyUp: (callback: typeof mocks.keyUp) => {
+    mocks.keyUp = callback;
   },
   useDialHint: vi.fn(),
   useSpring: (value: number) => ({ value }),
@@ -54,9 +63,10 @@ function text(node: ReactNode): string {
   const element = node as ReactElement<{ children?: ReactNode }>;
   return text(element.props?.children);
 }
-function render() {
-  const Dial = wishTrackerAction.dial! as () => ReactNode;
-  return text(Dial());
+function render(variant: "key" | "dial" = "dial") {
+  const Component = wishTrackerAction[variant]! as () => ReactElement<{ variant: "key" | "dial" }>;
+  const element = Component();
+  return text((element.type as (props: typeof element.props) => ReactNode)(element.props));
 }
 
 beforeEach(() => {
@@ -155,4 +165,48 @@ test("shows the sign-in prompt and activates recovery on dial press", () => {
   mocks.press();
   expect(mocks.refresh).toHaveBeenCalledOnce();
   expect(mocks.saveGlobals).not.toHaveBeenCalled();
+});
+
+test("key tap increments manual pity and clamps at hard pity", () => {
+  mocks.settings.slots![0]!.counterMode = "manual";
+  expect(render("key")).toContain("12/90");
+  mocks.keyDown();
+  mocks.keyUp();
+  expect(mocks.saveGlobals.mock.lastCall![0].wishTrackers["hsr:character"].pity).toBe(13);
+  mocks.globals.wishTrackers!["hsr:character"]!.pity = 90;
+  render("key");
+  mocks.keyDown();
+  mocks.keyUp();
+  expect(mocks.saveGlobals.mock.lastCall![0].wishTrackers["hsr:character"].pity).toBe(90);
+});
+
+test("key tap refreshes automatic pity without changing manual data", () => {
+  expect(render("key")).toContain("42/90");
+  mocks.keyDown();
+  mocks.keyUp();
+  expect(mocks.refresh).toHaveBeenCalledOnce();
+  expect(mocks.saveGlobals).not.toHaveBeenCalled();
+});
+
+test("key hold cycles slots without incrementing or refreshing pity", () => {
+  mocks.settings.slots!.push({ game: "gi", accountId: "a" });
+  render("key");
+  const now = vi.spyOn(Date, "now");
+  now.mockReturnValue(1000);
+  mocks.keyDown();
+  now.mockReturnValue(1500);
+  mocks.keyUp();
+  now.mockRestore();
+  expect(mocks.saveSettings).toHaveBeenCalledWith({ activeSlot: 1 });
+  expect(mocks.refresh).not.toHaveBeenCalled();
+  expect(mocks.saveGlobals).not.toHaveBeenCalled();
+});
+
+test("unconfigured key ignores presses", () => {
+  mocks.settings.slots = [];
+  expect(render("key")).toContain("Configure Slots");
+  mocks.keyDown();
+  mocks.keyUp();
+  expect(mocks.saveGlobals).not.toHaveBeenCalled();
+  expect(mocks.refresh).not.toHaveBeenCalled();
 });

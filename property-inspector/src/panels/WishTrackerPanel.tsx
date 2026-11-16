@@ -245,8 +245,8 @@ export function WishTrackerPanel() {
 
       {automatic && (
         <p className="text-[11px] text-sd-secondary">
-          The dial shows the automatic count for the selected account. Refreshes every 5 minutes. If
-          the dial says "Sign in again", press it to open HoYoLAB login. Your manual count is
+          The action shows the automatic count for the selected account. Refreshes every 5 minutes.
+          If it says "Sign in again", press it to open HoYoLAB login. Your manual count is
           preserved.
         </p>
       )}
@@ -260,6 +260,7 @@ export function WishTrackerPanel() {
           <li>
             Touch display: <strong>change game</strong>
           </li>
+          <li>Key: tap to {automatic ? "refresh pity" : "add 1 pity"}; hold to change game.</li>
           {automatic ? (
             <li>
               Press dial or long touch: <strong>refresh</strong> pity. Manual changes are disabled.
