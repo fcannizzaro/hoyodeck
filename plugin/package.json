@@ -21,10 +21,10 @@
     "@fontsource/inter": "^5.3.0",
     "@hoyodeck/shared": "workspace:*",
     "@nativewindow/webview": "^1.0.7",
-    "@takumi-rs/core": "^2.19.0",
+    "@takumi-rs/core": "^2.20.0",
     "@tanstack/react-query": "^5.107.1",
     "react": "^19.3.1",
-    "ws": "^8.22.1",
+    "ws": "^8.23.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -32,9 +32,9 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
-    "@vitejs/plugin-react": "^6.2.1",
+    "@vitejs/plugin-react": "^6.3.0",
     "tailwindcss": "^4.3.5",
-    "tsrs": "0.23.0-ts7.1.0-beta",
+    "tsrs": "0.25.0-ts7.1.0-beta",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
