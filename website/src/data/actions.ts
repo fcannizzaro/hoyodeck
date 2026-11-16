@@ -80,8 +80,8 @@ export const multiGameUtilities: ActionDef[] = [
     id: "wish-tracker",
     name: "Wish Tracker",
     description:
-      "Manual pity counter for Stream Deck+ with rotate, press, tap, and long-touch gestures.",
-    features: ["Dial only", "+1 / +10", "Tap switch / hold reset"],
+      "Track pulls since your last 5-star on Stream Deck+. Choose Automatic for HSR Character and Light Cone Warps, with updates every 5 minutes while displayed. Press to refresh or sign in again when prompted. Manual mode remains available for all three games.",
+    features: ["Automatic HSR sync", "Manual for all games", "Press to refresh / sign in"],
     inputType: "dial",
     supportedGames: ["gi", "hsr", "zzz"],
   },
@@ -148,7 +148,7 @@ export const games: GameDef[] = [
     id: "hsr",
     name: "Honkai: Star Rail",
     description:
-      "Star Rail now uses the unified common actions for stamina, banners, endgame, rewards, and code redemption, plus the multi-game dial tools.",
+      "Track Trailblaze Power, banners, endgame, daily rewards, and codes, with optional automatic Character and Light Cone pity counters on Stream Deck+.",
     availability: "Unified common action set",
     coreActions,
     utilityActions: multiGameUtilities,
