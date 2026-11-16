@@ -17,6 +17,9 @@ import type {
   ZZZGachaCalendar,
   ZZZShiyuDefense,
   ZZZDeadlyAssault,
+  ZZZAnnihilationSimulacrum,
+  ZZZThresholdSimulation,
+  ZZZLostVoidSummary,
 } from "@/api/types/zzz";
 import type { CheckInInfo, CheckInRewards } from "@/api/types/check-in";
 
@@ -50,6 +53,9 @@ export interface DataTypeMap {
   "zzz:daily-note": ZZZDailyNote;
   "zzz:shiyu-defense": ZZZShiyuDefense;
   "zzz:deadly-assault": ZZZDeadlyAssault;
+  "zzz:annihilation-simulacrum": ZZZAnnihilationSimulacrum;
+  "zzz:threshold-simulation": ZZZThresholdSimulation;
+  "zzz:lost-void": ZZZLostVoidSummary;
   "zzz:gacha-calendar": ZZZGachaCalendar;
   "zzz:check-in": CheckInData;
 }

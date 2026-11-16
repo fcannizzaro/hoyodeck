@@ -24,7 +24,7 @@ A Stream Deck plugin for HoYoverse games. Track your Genshin Impact, Honkai: Sta
 ### Zenless Zone Zero
 
 - **Battery Charge** — Real-time Battery Charge count with fill-level visual overlay
-- **Endgame** — Shiyu Defense or Deadly Assault progress
+- **Endgame** — Shiyu Defense, Deadly Assault, and Annihilation Simulacrum progress, Threshold Simulation score, or Lost Void bounty progress. Includes reset timers and an ending-soonest view; Threshold countdowns capped at over 42 days are excluded from auto-selection.
 - **Banner** — Active Signal Search banner countdown with agent/W-Engine art (encoder support)
 
 ### Cross-Game
@@ -111,11 +111,11 @@ The plugin supports **multiple accounts** — each action can be bound to a diff
 
 ### Zenless Zone Zero (3 actions)
 
-| Action             | Description                                                                           |
-| ------------------ | ------------------------------------------------------------------------------------- |
-| **Battery Charge** | Current / max Battery Charge (e.g. `120/240`) with fill gauge. Press to refresh.      |
-| **Endgame**        | Shiyu Defense / Deadly Assault — with reset timer.                                    |
-| **Banner**         | Active Signal Search banner countdown with featured art. Encoder dial cycles banners. |
+| Action             | Description                                                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Battery Charge** | Current / max Battery Charge (e.g. `120/240`) with fill gauge. Press to refresh.                                                             |
+| **Endgame**        | Shiyu Defense / Deadly Assault / Annihilation Simulacrum stars, Threshold Simulation score, or Lost Void bounty progress, with reset timers. |
+| **Banner**         | Active Signal Search banner countdown with featured art. Encoder dial cycles banners.                                                        |
 
 ### Cross-Game (2 actions)
 

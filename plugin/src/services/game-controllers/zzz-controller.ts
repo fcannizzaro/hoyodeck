@@ -4,7 +4,7 @@ import { BaseGameController } from "./base-game-controller";
 
 /**
  * Zenless Zone Zero data fetcher.
- * Handles: daily note, shiyu defense, deadly assault, gacha calendar, check-in.
+ * Handles: daily notes, challenge modes, Lost Void, gacha calendar, and check-in.
  */
 export class ZZZController extends BaseGameController {
   readonly game = "zzz" as const;
@@ -14,6 +14,9 @@ export class ZZZController extends BaseGameController {
       ["zzz:daily-note", () => client.getZZZDailyNote(uid)],
       ["zzz:shiyu-defense", () => client.getZZZShiyuDefense(uid)],
       ["zzz:deadly-assault", () => client.getZZZDeadlyAssault(uid)],
+      ["zzz:annihilation-simulacrum", () => client.getZZZAnnihilationSimulacrum(uid)],
+      ["zzz:threshold-simulation", () => client.getZZZThresholdSimulation(uid)],
+      ["zzz:lost-void", () => client.getZZZLostVoidSummary(uid)],
       ["zzz:gacha-calendar", () => client.getZZZGachaCalendar(uid)],
       ["zzz:check-in", () => this.fetchCheckIn(client, uid)],
     ]);

@@ -26,6 +26,9 @@ const MODE_OPTIONS: Record<GameId, { value: string; label: string }[]> = {
   zzz: [
     { value: "shiyu-defense", label: "Shiyu Defense" },
     { value: "deadly-assault", label: "Deadly Assault" },
+    { value: "annihilation-simulacrum", label: "Annihilation Simulacrum" },
+    { value: "threshold-simulation", label: "Threshold Simulation" },
+    { value: "lost-void", label: "Lost Void" },
   ],
 };
 
@@ -55,11 +58,15 @@ function EndgamePanelBase({ game, modeOptions }: EndgamePanelBaseProps) {
         label="Mode"
         value={mode}
         options={allOptions}
-        info="Select which endgame mode to display. 'Ending Soonest' automatically shows the one closest to resetting."
+        info={
+          game === "zzz"
+            ? "Stars for combat challenges, score for Threshold Simulation, and bounty progress for Lost Void. Ending Soonest skips locked modes and Threshold countdowns capped at over 42 days."
+            : "Select which endgame mode to display. 'Ending Soonest' automatically shows the one closest to resetting."
+        }
         onChange={(value) => saveSettings({ mode: value })}
       />
       <Checkbox
-        label="Show Stars"
+        label={game === "zzz" ? "Show Progress" : "Show Stars"}
         checked={showStars}
         onChange={(checked) => saveSettings({ showStars: checked })}
       />
@@ -118,7 +125,7 @@ export function StarRailEndgamePanel() {
 }
 
 /**
- * ZZZ Endgame panel — Shiyu Defense / Deadly Assault
+ * ZZZ challenge and Lost Void settings
  */
 export function ZZZEndgamePanel() {
   return (

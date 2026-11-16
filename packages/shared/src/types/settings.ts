@@ -211,10 +211,16 @@ export interface StarRailEndgameSettings extends StarRailActionSettings {
 /**
  * ZZZ endgame mode
  */
-export type ZZZEndgameMode = "shiyu-defense" | "deadly-assault" | "ending-soonest";
+export type ZZZEndgameMode =
+  | "shiyu-defense"
+  | "deadly-assault"
+  | "annihilation-simulacrum"
+  | "threshold-simulation"
+  | "lost-void"
+  | "ending-soonest";
 
 /**
- * ZZZ endgame action settings (Shiyu Defense / Deadly Assault)
+ * ZZZ challenge and Lost Void action settings
  */
 export interface ZZZEndgameSettings extends ZZZActionSettings {
   mode?: ZZZEndgameMode;

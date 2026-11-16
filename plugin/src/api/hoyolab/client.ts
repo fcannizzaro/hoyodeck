@@ -32,6 +32,14 @@ import type {
   ZZZGachaCalendar,
   ZZZShiyuDefense,
   ZZZDeadlyAssault,
+  ZZZAnnihilationSimulacrum,
+  ZZZThresholdSimulation,
+  ZZZLostVoidSummary,
+} from "../types/zzz";
+import {
+  ZZZAnnihilationSimulacrumSchema,
+  ZZZThresholdSimulationSchema,
+  ZZZLostVoidSummarySchema,
 } from "../types/zzz";
 import type { GameRecordCardResponse, MiyousheGameRolesResponse } from "../types/game-record";
 import { getRegionFromUid } from "@/utils/region";
@@ -670,6 +678,53 @@ export class HoyolabClient {
         schedule_type: "1",
       },
     });
+  }
+
+  /** Current Annihilation Simulacrum stars and reset window. */
+  async getZZZAnnihilationSimulacrum(uid: string): Promise<ZZZAnnihilationSimulacrum> {
+    const data = ZZZAnnihilationSimulacrumSchema.parse(
+      await this.request<unknown>(this.apiUrls.ZZZ_RECORD, ZZZ.ENDPOINTS.ANNIHILATION_SIMULACRUM, {
+        query: { uid, region: this.getRoleRegion(uid, "zzz"), schedule_type: "1" },
+      }),
+    );
+    return {
+      ...data,
+      endMs:
+        data.unlock && data.refresh_time > 0 ? Date.now() + data.refresh_time * 1000 : undefined,
+    };
+  }
+
+  /** The brief endpoint has everything the key needs, avoiding a second detail request. */
+  async getZZZThresholdSimulation(uid: string): Promise<ZZZThresholdSimulation> {
+    const response = await this.request<{ void_front_battle_abstract_info_brief: unknown }>(
+      this.apiUrls.ZZZ_RECORD,
+      ZZZ.ENDPOINTS.THRESHOLD_SIMULATION,
+      {
+        query: { uid, region: this.getRoleRegion(uid, "zzz"), schedule_type: "1" },
+      },
+    );
+    const data = ZZZThresholdSimulationSchema.parse(response.void_front_battle_abstract_info_brief);
+    return {
+      ...data,
+      endMs:
+        data.void_front_id > 0 && !data.end_ts_over_42_days && data.end_ts > 0
+          ? Date.now() + data.end_ts * 86400000
+          : undefined,
+    };
+  }
+
+  /** Lost Void bounty commission progress and weekly reset. */
+  async getZZZLostVoidSummary(uid: string): Promise<ZZZLostVoidSummary> {
+    const data = ZZZLostVoidSummarySchema.parse(
+      await this.request<unknown>(this.apiUrls.ZZZ_RECORD, ZZZ.ENDPOINTS.LOST_VOID, {
+        query: { uid, region: this.getRoleRegion(uid, "zzz") },
+      }),
+    );
+    return {
+      ...data,
+      endMs:
+        data.unlock && data.refresh_time > 0 ? Date.now() + data.refresh_time * 1000 : undefined,
+    };
   }
 
   // ============================================

@@ -221,7 +221,10 @@ export function EndgameKey({ game, modes, defaultMode, formatData }: EndgameKeyP
       {showStars && (
         <div className="absolute top-[45px] left-0 w-36 h-15 flex items-center justify-center">
           <span
-            className="text-[52px] font-bold text-white font-body"
+            className={cn(
+              "font-bold text-white font-body",
+              progressText.length > 4 ? "text-[36px]" : "text-[52px]",
+            )}
             style={{
               textShadow:
                 "-2px -2px 0 rgba(0,0,0,0.7), 2px -2px 0 rgba(0,0,0,0.7), -2px 2px 0 rgba(0,0,0,0.7), 2px 2px 0 rgba(0,0,0,0.7)",

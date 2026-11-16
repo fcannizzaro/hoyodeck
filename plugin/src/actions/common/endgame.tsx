@@ -11,7 +11,14 @@ import type {
   StarRailChallengePeak,
   StarRailDateComponents,
 } from "@/api/types/hsr";
-import type { ZZZShiyuDefense, ZZZDeadlyAssault, ZZZDateComponents } from "@/api/types/zzz";
+import type {
+  ZZZShiyuDefense,
+  ZZZDeadlyAssault,
+  ZZZDateComponents,
+  ZZZAnnihilationSimulacrum,
+  ZZZThresholdSimulation,
+  ZZZLostVoidSummary,
+} from "@/api/types/zzz";
 import { AccountProvider } from "@/contexts/account-context";
 import { DataProvider } from "@/contexts/data-context";
 import { formatDaysRemaining } from "@/utils/time";
@@ -125,9 +132,59 @@ function formatDeadlyAssault(data: ZZZDeadlyAssault): EndgameDisplay {
   };
 }
 
+const scoreFormatter = new Intl.NumberFormat("en", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+function formatAnnihilationSimulacrum(data: ZZZAnnihilationSimulacrum): EndgameDisplay {
+  if (!data.unlock) return { progressText: "--", timerText: "Locked" };
+  const endMs = data.endMs;
+  return {
+    progressText: `${data.list.reduce((total, challenge) => total + challenge.star, 0)}*`,
+    timerText: endMs ? formatDaysRemaining(new Date(endMs)) : "--",
+    endMs,
+  };
+}
+
+function formatThresholdSimulation(data: ZZZThresholdSimulation): EndgameDisplay {
+  if (data.void_front_id <= 0) return { progressText: "--", timerText: "Locked" };
+  return {
+    progressText: scoreFormatter.format(data.has_ending_record ? data.total_score : 0),
+    timerText: data.end_ts_over_42_days
+      ? ">42 days"
+      : data.endMs
+        ? formatDaysRemaining(new Date(data.endMs))
+        : "--",
+    endMs: data.end_ts_over_42_days ? undefined : data.endMs,
+  };
+}
+
+function formatLostVoid(data: ZZZLostVoidSummary): EndgameDisplay {
+  if (!data.unlock) return { progressText: "--", timerText: "Locked" };
+  return {
+    progressText:
+      data.abyss_duty.max_duty > 0
+        ? `${data.abyss_duty.cur_duty}/${data.abyss_duty.max_duty}`
+        : String(data.abyss_duty.cur_duty),
+    timerText: data.endMs ? formatDaysRemaining(new Date(data.endMs)) : "--",
+    endMs: data.endMs,
+  };
+}
+
 function formatZZZModeData(mode: string, data: unknown): EndgameDisplay {
-  if (mode === "deadly-assault") return formatDeadlyAssault(data as ZZZDeadlyAssault);
-  return formatShiyuDefense(data as ZZZShiyuDefense);
+  switch (mode) {
+    case "deadly-assault":
+      return formatDeadlyAssault(data as ZZZDeadlyAssault);
+    case "annihilation-simulacrum":
+      return formatAnnihilationSimulacrum(data as ZZZAnnihilationSimulacrum);
+    case "threshold-simulation":
+      return formatThresholdSimulation(data as ZZZThresholdSimulation);
+    case "lost-void":
+      return formatLostVoid(data as ZZZLostVoidSummary);
+    default:
+      return formatShiyuDefense(data as ZZZShiyuDefense);
+  }
 }
 
 // ─── Per-game endgame configs ─────────────────────────────────────
@@ -203,8 +260,29 @@ const GAME_CONFIGS: Record<GameId, EndgameGameConfig> = {
         bg: "imgs/actions/zzz/da.webp",
         name: "Deadly Assault",
       },
+      "annihilation-simulacrum": {
+        dataType: "zzz:annihilation-simulacrum",
+        bg: "imgs/actions/zzz/annihilation-simulacrum.png",
+        name: "Annihilation Simulacrum",
+      },
+      "threshold-simulation": {
+        dataType: "zzz:threshold-simulation",
+        bg: "imgs/actions/zzz/threshold-simulation.png",
+        name: "Threshold Simulation",
+      },
+      "lost-void": {
+        dataType: "zzz:lost-void",
+        bg: "imgs/actions/zzz/lost-void.png",
+        name: "Lost Void",
+      },
     },
-    dataTypes: ["zzz:shiyu-defense", "zzz:deadly-assault"],
+    dataTypes: [
+      "zzz:shiyu-defense",
+      "zzz:deadly-assault",
+      "zzz:annihilation-simulacrum",
+      "zzz:threshold-simulation",
+      "zzz:lost-void",
+    ],
     formatData: formatZZZModeData,
   },
 };

@@ -7,11 +7,13 @@ export const API_URLS = {
     BATTLE_CHRONICLE: "https://bbs-api-os.hoyolab.com",
     CALCULATOR: "https://sg-public-api.hoyolab.com",
     ACCOUNT: "https://sg-public-api.hoyolab.com",
+    ZZZ_RECORD: "https://sg-act-public-api.hoyolab.com",
   },
   cn: {
     BATTLE_CHRONICLE: "https://api-takumi-record.mihoyo.com",
     CALCULATOR: "https://api-takumi-record.mihoyo.com",
     ACCOUNT: "https://api-takumi.mihoyo.com",
+    ZZZ_RECORD: "https://api-takumi-record.mihoyo.com",
   },
 } as const;
 
@@ -86,5 +88,8 @@ export const ZZZ = {
     SHIYU_DEFENSE: "/event/game_record_zzz/api/zzz/hadal_info_v2",
     DEADLY_ASSAULT: "/event/game_record_zzz/api/zzz/mem_detail",
     GACHA_CALENDAR: "/event/game_record_zzz/api/zzz/gacha_calendar",
+    ANNIHILATION_SIMULACRUM: "/event/game_record_zzz/api/zzz/holo_boss_detail",
+    THRESHOLD_SIMULATION: "/event/game_record_zzz/api/zzz/void_front_battle_period_abstract_info",
+    LOST_VOID: "/event/game_record_zzz/api/zzz/abysss2_abstract",
   },
 } as const;
