@@ -37,6 +37,8 @@ export interface DataTypeMap {
 
   // Honkai: Star Rail
   "hsr:daily-note": StarRailDailyNote;
+  "hsr:character-pity": number;
+  "hsr:lightcone-pity": number;
   "hsr:memory-of-chaos": StarRailChallenge;
   "hsr:pure-fiction": StarRailChallenge;
   "hsr:apocalyptic-shadow": StarRailChallenge;

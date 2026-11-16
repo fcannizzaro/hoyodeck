@@ -92,7 +92,9 @@ function SlotRow({ slot, index, accounts, onUpdate, onRemove }: SlotRowProps) {
         label="Game"
         value={slot.game}
         options={GAME_OPTIONS}
-        onChange={(value) => onUpdate(index, { ...slot, game: value as GameId, accountId: "" })}
+        onChange={(value) =>
+          onUpdate(index, { ...slot, game: value as GameId, accountId: "", counterMode: "manual" })
+        }
       />
 
       {/* Account selector */}
@@ -102,6 +104,21 @@ function SlotRow({ slot, index, accounts, onUpdate, onRemove }: SlotRowProps) {
         options={accountOptions}
         onChange={(value) => onUpdate(index, { ...slot, accountId: value })}
       />
+
+      {slot.game === "hsr" && (
+        <Select
+          label="Counter Mode"
+          value={slot.counterMode ?? "manual"}
+          options={[
+            { value: "manual", label: "Manual" },
+            { value: "automatic", label: "Automatic (HoYoLAB)" },
+          ]}
+          info="Automatic counts pulls since your last 5-star. HoYoLAB updates may be delayed."
+          onChange={(value) =>
+            onUpdate(index, { ...slot, counterMode: value as "manual" | "automatic" })
+          }
+        />
+      )}
 
       {/* Warning if no accounts have this game's UID */}
       {accountOptions.length <= 1 && (
@@ -120,9 +137,15 @@ export function WishTrackerPanel() {
 
   const accounts = (globalSettings.accounts ?? {}) as Record<string, HoyoAccountInfo>;
   const slots: WishTrackerSlot[] = (settings.slots as WishTrackerSlot[] | undefined) ?? [];
-  const activeSlot = (settings.activeSlot as number) ?? 0;
+  const activeSlot = Math.max(0, Math.min((settings.activeSlot as number) ?? 0, slots.length - 1));
   const activeGame: GameId = slots[activeSlot]?.game ?? "gi";
-  const bannerType = (settings.bannerType as WishTrackerBannerType) ?? "character";
+  const requestedBanner = (settings.bannerType as WishTrackerBannerType) ?? "character";
+  const bannerType = BANNER_TYPE_OPTIONS[activeGame].some(
+    (option) => option.value === requestedBanner,
+  )
+    ? requestedBanner
+    : "character";
+  const automatic = activeGame === "hsr" && slots[activeSlot]?.counterMode === "automatic";
 
   // Read pity data from global settings
   const wishTrackers = (globalSettings.wishTrackers ?? {}) as Record<string, WishPityData>;
@@ -203,7 +226,7 @@ export function WishTrackerPanel() {
       )}
 
       {/* Current pity state */}
-      {slots.length > 0 && (
+      {slots.length > 0 && !automatic && (
         <div className="flex flex-col gap-1 mt-1 p-2.5 bg-sd-input/50 border border-sd-border rounded">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-sd-secondary">Current Pity</span>
@@ -220,6 +243,13 @@ export function WishTrackerPanel() {
         </div>
       )}
 
+      {automatic && (
+        <p className="text-[11px] text-sd-secondary">
+          The dial shows the automatic count for the selected account. Refreshes every 5 minutes. If
+          sync fails, sign in to HoYoLAB again. Your manual count is preserved.
+        </p>
+      )}
+
       {/* Usage instructions */}
       <div className="flex flex-col gap-1 mt-1 p-2.5 bg-sd-input/30 border border-sd-border rounded">
         <span className="text-[11px] font-medium text-sd-secondary uppercase tracking-wider">
@@ -229,15 +259,23 @@ export function WishTrackerPanel() {
           <li>
             Touch display: <strong>change game</strong>
           </li>
-          <li>
-            Long touch: <strong>reset</strong> pity to 0
-          </li>
-          <li>
-            Rotate dial: <strong>+1</strong> pity per tick
-          </li>
-          <li>
-            Press dial: <strong>+10</strong> pity
-          </li>
+          {automatic ? (
+            <li>
+              Press dial or long touch: <strong>refresh</strong> pity. Manual changes are disabled.
+            </li>
+          ) : (
+            <>
+              <li>
+                Long touch: <strong>reset</strong> pity to 0
+              </li>
+              <li>
+                Rotate dial: <strong>+1</strong> pity per tick
+              </li>
+              <li>
+                Press dial: <strong>+10</strong> pity
+              </li>
+            </>
+          )}
         </ul>
       </div>
     </div>

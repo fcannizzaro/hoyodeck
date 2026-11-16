@@ -11,6 +11,8 @@ export class HSRController extends BaseGameController {
 
   protected getFetchers(client: HoyolabClient, uid: string): Map<DataType, () => Promise<unknown>> {
     return new Map<DataType, () => Promise<unknown>>([
+      ["hsr:character-pity", () => client.getStarRailWarpPity(uid, "character")],
+      ["hsr:lightcone-pity", () => client.getStarRailWarpPity(uid, "lightcone")],
       ["hsr:daily-note", () => client.getStarRailDailyNote(uid)],
       ["hsr:memory-of-chaos", () => client.getStarRailMemoryOfChaos(uid)],
       ["hsr:pure-fiction", () => client.getStarRailPureFiction(uid)],

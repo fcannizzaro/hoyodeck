@@ -309,12 +309,14 @@ export interface WishPityData {
 export interface WishTrackerSlot {
   game: GameId;
   accountId: AccountId;
+  /** Automatic HoYoLAB pity is supported for HSR only. Defaults to manual. */
+  counterMode?: "manual" | "automatic";
   [key: string]: JsonValue;
 }
 
 /**
  * Wish tracker dial action settings (encoder-only).
- * Pity data is stored in GlobalSettings.wishTrackers, not here.
+ * Manual pity is stored in GlobalSettings.wishTrackers; automatic HSR pity uses the data cache.
  */
 export interface WishTrackerSettings extends GameActionSettings {
   /** Configured game+account slots (up to 3) */

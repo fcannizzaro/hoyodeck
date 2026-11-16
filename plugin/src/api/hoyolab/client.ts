@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import streamDeck from "@elgato/streamdeck";
 import type { HoyoAuth } from "./auth";
@@ -50,6 +51,9 @@ interface CheckInRequest {
 export class HoyolabClient {
   private readonly cookieString: string;
   private readonly deviceId = randomUUID();
+  // Event-tool session cookies stay in memory and never enter global settings.
+  private readonly warpCookies = new Map<string, string>();
+  private warpLogin: Promise<void> | undefined;
   private readonly apiUrls: ReturnType<typeof getApiUrls>;
 
   constructor(
@@ -79,6 +83,7 @@ export class HoyolabClient {
       body?: Record<string, unknown>;
       useDS?: boolean;
       headers?: Record<string, string>;
+      warpSession?: boolean;
     } = {},
   ): Promise<T> {
     const { method = "GET", query, body, useDS = true } = options;
@@ -94,11 +99,20 @@ export class HoyolabClient {
     const baseHeaders = this.region === "cn" ? CN_COMMON_HEADERS : COMMON_HEADERS;
     const headers: Record<string, string> = {
       ...baseHeaders,
-      Cookie: this.cookieString,
+      Cookie: options.warpSession
+        ? [
+            this.cookieString,
+            ...Array.from(this.warpCookies, ([key, value]) => `${key}=${value}`),
+          ].join("; ")
+        : this.cookieString,
       ...options.headers,
     };
 
-    if (this.region === "cn") {
+    if (options.warpSession) {
+      headers["x-rpc-lang"] = this.region === "cn" ? "zh-cn" : "en-us";
+    }
+
+    if (this.region === "cn" && !options.warpSession) {
       headers["x-rpc-device_id"] = this.deviceId;
     }
 
@@ -137,6 +151,15 @@ export class HoyolabClient {
         throw new HoyolabApiError(json.retcode, json.message);
       }
 
+      if (options.warpSession) {
+        for (const cookie of response.headers.getSetCookie()) {
+          const pair = cookie.split(";", 1)[0]!;
+          const separator = pair.indexOf("=");
+          if (separator > 0) {
+            this.warpCookies.set(pair.slice(0, separator), pair.slice(separator + 1));
+          }
+        }
+      }
       return json.data;
     } catch (error) {
       // Log routing and error codes only. URLs with queries, bodies, headers,
@@ -373,6 +396,91 @@ export class HoyolabClient {
   // ============================================
   // Honkai: Star Rail APIs
   // ============================================
+
+  /** Obtain the HSR event-tool session, sharing concurrent login attempts. */
+  private async loginStarRailWarps(uid: string, staleToken?: string): Promise<void> {
+    const token = this.warpCookies.get("e_hkrpg_token");
+    if (token && token !== staleToken) return;
+    if (this.warpLogin) return this.warpLogin;
+
+    this.warpCookies.clear();
+    this.warpLogin = this.request(this.warpBaseUrl, "/common/badge/v1/login/account", {
+      method: "POST",
+      body: {
+        game_biz: this.region === "cn" ? "hkrpg_cn" : "hkrpg_global",
+        lang: this.region === "cn" ? "zh-cn" : "en-us",
+        region: this.getRoleRegion(uid, "hsr"),
+        uid,
+      },
+      useDS: this.region === "cn",
+      warpSession: true,
+    })
+      .then(() => {
+        if (!this.warpCookies.get("e_hkrpg_token")) {
+          throw new Error("HoYoLAB warp login failed. Sign in again.");
+        }
+      })
+      .finally(() => {
+        this.warpLogin = undefined;
+      });
+    return this.warpLogin;
+  }
+
+  private get warpBaseUrl(): string {
+    return this.region === "cn"
+      ? "https://api-takumi.mihoyo.com"
+      : "https://sg-act-public-api.hoyolab.com";
+  }
+
+  /** Pulls since the last 5-star, separately for normal character and Light Cone warps. */
+  async getStarRailWarpPity(uid: string, bannerType: "character" | "lightcone"): Promise<number> {
+    await this.loginStarRailWarps(uid);
+    const query: Record<string, string> = {
+      game_biz: this.region === "cn" ? "hkrpg_cn" : "hkrpg_global",
+      region: this.getRoleRegion(uid, "hsr"),
+      uid,
+      gacha_type: bannerType === "lightcone" ? "GachaType_EquipmentUp" : "GachaType_AvatarUp",
+    };
+    const seenPages = new Set<string>();
+    while (true) {
+      const fetchPage = () =>
+        this.request<unknown>(this.warpBaseUrl, "/event/rpg_gacha_record/five_star_list", {
+          query,
+          useDS: this.region === "cn",
+          warpSession: true,
+        });
+      const staleToken = this.warpCookies.get("e_hkrpg_token");
+      let response: unknown;
+      try {
+        response = await fetchPage();
+      } catch (error) {
+        if (!(error instanceof HoyolabApiError) || error.retcode !== -100) throw error;
+        await this.loginStarRailWarps(uid, staleToken);
+        response = await fetchPage();
+      }
+      const page = z
+        .object({
+          list: z.array(
+            z.object({ got_item: z.boolean(), gacha_count: z.number().int().nonnegative() }),
+          ),
+          has_more: z.boolean(),
+          version_id: z.union([z.string(), z.number()]).optional(),
+          next_max_id: z.union([z.string(), z.number()]).optional(),
+        })
+        .parse(response);
+      const ongoing = page.list.find((row) => !row.got_item);
+      if (ongoing) return ongoing.gacha_count;
+      if (!page.has_more) return 0;
+      if (page.version_id === undefined || page.next_max_id === undefined) {
+        throw new Error("Incomplete HoYoLAB warp pagination");
+      }
+      const cursor = `${page.version_id}:${page.next_max_id}`;
+      if (seenPages.has(cursor)) throw new Error("Repeated HoYoLAB warp page");
+      seenPages.add(cursor);
+      query.version_id = String(page.version_id);
+      query.max_id = String(page.next_max_id);
+    }
+  }
 
   /**
    * Get Star Rail daily note (trailblaze power, assignments, etc.)

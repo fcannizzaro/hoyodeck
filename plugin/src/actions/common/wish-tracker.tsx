@@ -6,6 +6,7 @@ import {
   useDialRotate,
   useTouchTap,
   useDialDown,
+  useDialHint,
   useSpring,
   SpringPresets,
   cn,
@@ -20,6 +21,7 @@ import type {
   WishTrackerBannerType,
   WishPityData,
 } from "@hoyodeck/shared/types";
+import { useAutomaticWishPity } from "@/hooks/use-automatic-wish-pity";
 import { useLocalImageDataUri } from "@/hooks/use-local-image-data-uri";
 
 // ─── Constants ────────────────────────────────────────────────────
@@ -139,9 +141,9 @@ function EmptyDial() {
  *
  * Interaction:
  *  - Touch: cycle active slot (game)
- *  - Long touch: reset pity to 0
- *  - Dial rotate: +1 pity per tick
- *  - Dial press: +10 pity
+ *  - Long touch: reset manual pity or refresh automatic HSR pity
+ *  - Dial rotate: +1 manual pity per tick
+ *  - Dial press: +10 manual pity or refresh automatic HSR pity
  */
 function WishTrackerDial() {
   const [settings, setSettings] = useSettings<WishTrackerSettings & JsonObject>();
@@ -152,10 +154,27 @@ function WishTrackerDial() {
   const rawActiveSlot = settings.activeSlot ?? 0;
   const activeSlot = slots.length > 0 ? clamp(rawActiveSlot, 0, slots.length - 1) : 0;
   const activeGame: GameId = slots[activeSlot]?.game ?? "gi";
-  const bannerType: WishTrackerBannerType =
-    (settings.bannerType as WishTrackerBannerType) ?? "character";
+  const requestedBanner = settings.bannerType ?? "character";
+  const bannerType: WishTrackerBannerType = HARD_PITY[activeGame][requestedBanner]
+    ? requestedBanner
+    : "character";
+  const automatic = activeGame === "hsr" && slots[activeSlot]?.counterMode === "automatic";
+  const account = accounts[slots[activeSlot]?.accountId ?? ""];
+  const { entry, refresh } = useAutomaticWishPity(account, automatic, bannerType);
 
-  const { pity, hardPity, update: updatePity } = useWishPity(activeGame, bannerType);
+  const { pity: manualPity, hardPity, update: updatePity } = useWishPity(activeGame, bannerType);
+  const pity = automatic ? (entry?.status === "ok" ? entry.data : 0) : manualPity;
+  const automaticStatus = !account?.uids.hsr
+    ? "Select Account"
+    : entry?.status === "error"
+      ? "Sync failed"
+      : "Syncing...";
+  useDialHint({
+    rotate: automatic ? "" : "+1 pity",
+    press: automatic ? "Refresh pity" : "+10 pity",
+    touch: "Change game",
+    longTouch: automatic ? "Refresh pity" : "Reset pity",
+  });
   const { value: animatedPity } = useSpring(pity, SpringPresets.snap);
   const wishIcon = useLocalImageDataUri(WISH_ICON_PATHS[activeGame]);
 
@@ -166,22 +185,30 @@ function WishTrackerDial() {
 
   // Dial rotate: +1 pity per tick
   useDialRotate(({ ticks }) => {
-    if (slots.length === 0) return;
+    if (slots.length === 0 || automatic) return;
     const newPity = clamp(pity + ticks, 0, hardPity);
     updatePity({ pity: newPity });
   });
 
-  // Dial press: +10 pity
+  // Automatic mode refreshes instead of changing the saved manual count.
   useDialDown(() => {
     if (slots.length === 0) return;
+    if (automatic) {
+      refresh();
+      return;
+    }
     const newPity = clamp(pity + 10, 0, hardPity);
     updatePity({ pity: newPity });
   });
 
-  // Touch: cycle active slot — long touch: reset pity
+  // Touch cycles slots; long touch resets manual pity or refreshes automatic pity.
   useTouchTap(({ hold }) => {
     if (slots.length === 0) return;
     if (hold) {
+      if (automatic) {
+        refresh();
+        return;
+      }
       updatePity({ pity: 0 });
       return;
     }
@@ -213,12 +240,22 @@ function WishTrackerDial() {
       {/* ── Main area: pity counter + wish icon ── */}
       <div className="flex-1 flex items-center justify-center">
         {/* Pity counter */}
-        <div className="flex items-baseline mr-2">
-          <span className={cn("text-[32px] font-extrabold font-body leading-none", pityColorClass)}>
-            {displayPity}
+        {automatic && entry?.status !== "ok" ? (
+          <span className="text-[14px] font-semibold text-white/60 font-body mr-2">
+            {automaticStatus}
           </span>
-          <span className="text-sm font-semibold text-white/35 font-body ml-0.75">/{hardPity}</span>
-        </div>
+        ) : (
+          <div className="flex items-baseline mr-2">
+            <span
+              className={cn("text-[32px] font-extrabold font-body leading-none", pityColorClass)}
+            >
+              {displayPity}
+            </span>
+            <span className="text-sm font-semibold text-white/35 font-body ml-0.75">
+              /{hardPity}
+            </span>
+          </div>
+        )}
 
         {/* Wish icon */}
         <img src={wishIcon} width={44} height={44} />
@@ -228,6 +265,7 @@ function WishTrackerDial() {
       <div className="flex items-center justify-center h-4.5 bg-overlay-white">
         <span className="text-2xs font-semibold text-white/50 font-body">
           {BANNER_LABELS[bannerType]}
+          {automatic ? " · Auto" : ""}
         </span>
       </div>
     </div>
@@ -243,7 +281,7 @@ export const wishTrackerAction = defineAction<WishTrackerSettings & JsonObject>(
     name: "Wish Tracker",
     disableCaching: true,
     icon: "imgs/actions/common/wish-tracker-icon",
-    tooltip: "Manual banner wish/pity counter for all HoYoverse games",
+    tooltip: "Banner pity counter with automatic HoYoLAB sync for Honkai: Star Rail",
     states: [{ image: "imgs/actions/gi/5-star", titleAlignment: "middle" }],
     encoder: {
       layout: "$A0",
