@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   open: vi.fn(),
   onClose: vi.fn(),
   runtime: vi.fn(),
+  pumpEvents: vi.fn(),
   close: vi.fn(),
   load: vi.fn(),
   cookies: vi.fn(),
@@ -30,6 +31,7 @@ vi.mock("../src/services/data-controller", () => ({
 }));
 vi.mock("@nativewindow/webview", () => ({
   ensureRuntime: mocks.runtime,
+  pumpEvents: mocks.pumpEvents,
   NativeWindow: class {
     constructor() {
       mocks.open();
@@ -112,7 +114,9 @@ test("opens the CN service and preserves its identity", async () => {
   listener({ settings: current });
   expect(mocks.close).toHaveBeenCalledOnce();
   mocks.onClose.mock.calls[0]![0]();
+  expect(mocks.pumpEvents).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(0);
+  expect(mocks.pumpEvents).toHaveBeenCalledTimes(process.platform === "darwin" ? 1 : 0);
   expect(current.pendingLogin).toBeUndefined();
 });
 

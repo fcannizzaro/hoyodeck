@@ -5,6 +5,7 @@ import { getGameConfig } from "@hoyodeck/shared/games";
 import type { GlobalSettings, GameId, HoyoRegion } from "@hoyodeck/shared/types";
 import { extractAuthFromCookies, isValidAuth, type HoyoAuth } from "@/api/hoyolab/auth";
 import { dataController } from "@/services/data-controller";
+import { flushWebviewClose } from "@/services/webview-close";
 
 const DEFAULT_LOGIN_GAME: GameId = "gi";
 
@@ -99,7 +100,8 @@ async function startLoginFlow(settings: GlobalSettings): Promise<void> {
   const serviceName = loginRegion === "cn" ? "MiYouShe" : "HoYoLAB";
 
   try {
-    const { NativeWindow, ensureRuntime } = await import("@nativewindow/webview");
+    const webview = await import("@nativewindow/webview");
+    const { NativeWindow, ensureRuntime } = webview;
     // Auto-install WebView2 on Windows 10 if needed
     ensureRuntime();
 
@@ -165,6 +167,7 @@ async function startLoginFlow(settings: GlobalSettings): Promise<void> {
     win.onClose(() => {
       cancelLogin = undefined;
       clearInterval(pollTimer);
+      flushWebviewClose(webview);
       let reauthenticated = false;
       void readAndUpdate((current) => {
         if (

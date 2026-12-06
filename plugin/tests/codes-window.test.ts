@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   hide: vi.fn(),
   close: vi.fn(),
   onClose: vi.fn(),
+  pumpEvents: vi.fn(),
 }));
 vi.mock("../src/services/data-controller", () => ({
   dataController: {
@@ -23,6 +24,7 @@ vi.mock("@elgato/streamdeck", () => ({
 vi.mock("@nativewindow/webview", () => ({
   ensureRuntime() {},
   loadHtmlOrigin: () => "nativewindow://localhost",
+  pumpEvents: mocks.pumpEvents,
   NativeWindow: class {
     loadHtml = mocks.html;
     onMessage = mocks.message;
@@ -129,6 +131,14 @@ test("closes through trusted IPC and ignores repeated close requests", async () 
   expect(mocks.hide.mock.invocationCallOrder[0]).toBeLessThan(
     mocks.close.mock.invocationCallOrder[0]!,
   );
+});
+
+test("finishes native window teardown after the close callback returns on macOS", async () => {
+  await showCodesWindow("gi", []);
+  mocks.onClose.mock.calls[0]![0]();
+  expect(mocks.pumpEvents).not.toHaveBeenCalled();
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  expect(mocks.pumpEvents).toHaveBeenCalledTimes(process.platform === "darwin" ? 1 : 0);
 });
 
 test.each([true, false])(

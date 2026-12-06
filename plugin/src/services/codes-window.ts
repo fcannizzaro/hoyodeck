@@ -2,6 +2,7 @@ import streamDeck from "@elgato/streamdeck";
 import type { GameId } from "@hoyodeck/shared/types";
 import { GAME_LABELS_EXTENDED } from "@hoyodeck/shared/games";
 import { dataController } from "@/services/data-controller";
+import { flushWebviewClose } from "@/services/webview-close";
 
 const REDEMPTION_PAGES: Record<GameId, string> = {
   gi: "https://genshin.hoyoverse.com/en/gift",
@@ -15,7 +16,8 @@ function escapeHtml(value: string): string {
 
 /** A public code list. Redemption uses the user's browser session only. */
 export async function showCodesWindow(game: GameId, codes: string[]): Promise<void> {
-  const { NativeWindow, ensureRuntime, loadHtmlOrigin } = await import("@nativewindow/webview");
+  const webview = await import("@nativewindow/webview");
+  const { NativeWindow, ensureRuntime, loadHtmlOrigin } = webview;
   ensureRuntime();
   const title = `${GAME_LABELS_EXTENDED[game]} codes`;
   const links = codes.map((code) => {
@@ -36,6 +38,7 @@ export async function showCodesWindow(game: GameId, codes: string[]): Promise<vo
   let closed = false;
   win.onClose(() => {
     closed = true;
+    flushWebviewClose(webview);
   });
   win.onMessage((message, sourceUrl) => {
     if (sourceUrl !== origin && !sourceUrl.startsWith(`${origin}/`)) return;

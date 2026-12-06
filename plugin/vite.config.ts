@@ -43,7 +43,13 @@ export default defineConfig({
               file: "native-window.win32-arm64-msvc.node",
             },
           },
-          exports: ["NativeWindow", "checkRuntime", "ensureRuntime", "loadHtmlOrigin"],
+          exports: [
+            "NativeWindow",
+            "checkRuntime",
+            "ensureRuntime",
+            "loadHtmlOrigin",
+            "pumpEvents",
+          ],
         },
       ],
       manifest: {
